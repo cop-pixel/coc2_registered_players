@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Player Roster</title>
+<style>
+  :root {
+    --bg: #f4f6f9;
+    --card-bg: #ffffff;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --accent: #2563eb;
+    --accent-dark: #1d4ed8;
+    --border: #e5e7eb;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.05);
+    --shadow-hover: 0 10px 20px rgba(0,0,0,0.08), 0 3px 6px rgba(0,0,0,0.06);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    padding: 24px 16px 60px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  .page {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 22px;
+  }
+
+  header h1 {
+    margin: 0 0 6px;
+    font-size: 1.9rem;
+    font-weight: 700;
+  }
+
+  header p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 0.95rem;
+  }
+
+  .toolbar {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    margin: 18px 0 30px;
+    flex-wrap: wrap;
+  }
+
+  #updateBtn {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 10px 22px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: var(--shadow);
+    transition: background 0.15s ease, transform 0.1s ease;
+  }
+
+  #updateBtn:hover { background: var(--accent-dark); }
+  #updateBtn:active { transform: translateY(1px); }
+  #updateBtn:disabled { background: #93a5c4; cursor: not-allowed; }
+
+  #lastUpdated {
+    color: var(--muted);
+    font-size: 0.85rem;
+  }
+
+  .status-msg {
+    text-align: center;
+    padding: 40px 16px;
+    color: var(--muted);
+  }
+
+  .status-msg.error {
+    color: #b91c1c;
+    font-weight: 500;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 20px;
+  }
+
+  .card {
+    position: relative;
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 18px;
+    text-align: center;
+    box-shadow: var(--shadow);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-hover);
+  }
+
+  .player-no {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    background: var(--accent);
+    color: #fff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    letter-spacing: 0.02em;
+  }
+
+  .avatar {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid #eef2ff;
+    background: #eef2ff;
+    margin-bottom: 14px;
+  }
+
+  .card h3 {
+    margin: 0 0 8px;
+    font-size: 1.05rem;
+    font-weight: 700;
+  }
+
+  .badge-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .badge {
+    background: #eef2ff;
+    color: var(--accent-dark);
+    font-size: 0.72rem;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+  }
+
+  .detail-line {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin: 2px 0;
+  }
+
+  .mobile-line {
+    color: var(--text);
+    text-decoration: none;
+    font-weight: 500;
+  }
+
+  .mobile-line:hover {
+    color: var(--accent);
+  }
+
+  .cricheroes-link {
+    margin-top: 12px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--accent);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: color 0.15s ease, border-color 0.15s ease;
+  }
+
+  .cricheroes-link:hover {
+    color: var(--accent-dark);
+    border-bottom-color: var(--accent-dark);
+  }
+
+  .cricheroes-link.disabled {
+    color: var(--muted);
+    font-weight: 500;
+    cursor: default;
+  }
+
+  footer {
+    text-align: center;
+    margin-top: 30px;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+
+  /* Announcement ticker */
+  .announcement-ticker {
+    background: linear-gradient(90deg,#1f2937,#0b1240,#1f2937);
+    overflow: hidden;
+    position: relative;
+    padding: 9px 0;
+  }
+  .announcement-ticker::before,
+  .announcement-ticker::after {
+    content: "";
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 60px;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .announcement-ticker::before { left: 0; background: linear-gradient(90deg,#0b1240,transparent); }
+  .announcement-ticker::after { right: 0; background: linear-gradient(270deg,#0b1240,transparent); }
+  .ticker-track {
+    display: flex;
+    width: max-content;
+    animation: ticker-scroll 34s linear infinite;
+  }
+  .announcement-ticker:hover .ticker-track { animation-play-state: paused; }
+  .ticker-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    white-space: nowrap;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #ffd166;
+    padding: 0 40px;
+  }
+  .ticker-item b { color: #fff; }
+  .ticker-item .warn { color: #ffb020; font-weight: 700; }
+  @keyframes ticker-scroll {
+    0% { transform: translateX(0); }
+    100% { transform: translateX(-50%); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ticker-track { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="announcement-ticker" role="region" aria-label="Tournament announcement">
+  <div class="ticker-track">
+    <span class="ticker-item">📢 <b>ATTENTION REGISTERED PLAYERS</b> — Tournament dates postponed due to the upcoming CDCA knockouts. Matches tentatively planned for <b>Sep 23, 24, 25, 26 &amp; 27</b>. <span class="warn">⚠ Not yet finalized</span> — will be confirmed once the CDCA knockout timeline is announced. Auction expected on <b>Sep 17 or 18</b>.</span>
+    <span class="ticker-item">📢 <b>ATTENTION REGISTERED PLAYERS</b> — Tournament dates postponed due to the upcoming CDCA knockouts. Matches tentatively planned for <b>Sep 23, 24, 25, 26 &amp; 27</b>. <span class="warn">⚠ Not yet finalized</span> — will be confirmed once the CDCA knockout timeline is announced. Auction expected on <b>Sep 17 or 18</b>.</span>
+  </div>
+</div>
+
+<div class="page">
+  <header>
+    <h1>🏏 Player Roster</h1>
+    <p id="subtitle">Loading registered players…</p>
+  </header>
+
+  <div class="toolbar">
+    <button id="updateBtn">Update</button>
+    <span id="lastUpdated"></span>
+  </div>
+
+  <div id="statusMsg" class="status-msg">Loading player data…</div>
+  <div class="grid" id="cardGrid"></div>
+
+  <footer>
+    Source: Google Sheet (gid 454017352)
+  </footer>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---- Configuration ----
+  const SHEET_ID = "14cMu78jsPhaL_H6jXD01Gz5wvOVqklufZSwqbN15aF0";
+  const GID = "454017352";
+
+  const COLUMN_MATCHERS = {
+    name: ["PLAYER NAME", "NAME"],
+    city: ["CITY", "DISTRICT"],
+    role: ["ROLE"],
+    batting: ["BATTING"],
+    bowling: ["BOWLING"],
+    photo: ["PHOTO"],
+    mobile: ["MOBILE", "PHONE", "CONTACT", "WHATSAPP"],
+    cricheroes: ["CRICHEROES", "PROFILE"]
+  };
+
+  const AVATAR_COLORS = ["#2563eb", "#059669", "#d97706", "#dc2626", "#7c3aed", "#0891b2", "#c026d3"];
+
+  const els = {
+    updateBtn: document.getElementById("updateBtn"),
+    lastUpdated: document.getElementById("lastUpdated"),
+    subtitle: document.getElementById("subtitle"),
+    statusMsg: document.getElementById("statusMsg"),
+    grid: document.getElementById("cardGrid")
+  };
+
+  function findColumnIndex(cols, keywords) {
+    return cols.findIndex(col => {
+      const label = (col.label || "").toUpperCase();
+      return keywords.some(k => label.includes(k));
+    });
+  }
+
+  function cellText(row, idx) {
+    if (idx < 0 || !row.c[idx]) return "";
+    const cell = row.c[idx];
+    return (cell.f !== undefined && cell.f !== null) ? cell.f : (cell.v !== undefined && cell.v !== null ? String(cell.v) : "");
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function extractDriveFileId(url) {
+    const match = String(url).match(/[-\w]{20,}/);
+    return match ? match[0] : null;
+  }
+
+  function driveThumbnailUrls(fileId) {
+    return [
+      `https://drive.google.com/thumbnail?id=${fileId}&sz=w300`,
+      `https://lh3.googleusercontent.com/d/${fileId}=w300`
+    ];
+  }
+
+  function initialsAvatar(name) {
+    const initials = name
+      .split(/\s+/)
+      .filter(Boolean)
+      .slice(0, 2)
+      .map(w => w[0].toUpperCase())
+      .join("") || "?";
+
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash);
+    const color = AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length];
+
+    const svg = `
+      <svg xmlns="http://www.w3.org/2000/svg" width="96" height="96">
+        <circle cx="48" cy="48" r="48" fill="${color}"/>
+        <text x="50%" y="50%" dy=".35em" text-anchor="middle"
+          font-family="Arial, sans-serif" font-size="34" fill="#ffffff" font-weight="700">${initials}</text>
+      </svg>`;
+    return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+  }
+
+  function setAvatarWithFallback(imgEl, photoRaw, name) {
+    const fallback = initialsAvatar(name);
+    const fileId = photoRaw ? extractDriveFileId(photoRaw) : null;
+
+    if (!fileId) {
+      imgEl.src = fallback;
+      return;
+    }
+
+    const candidates = driveThumbnailUrls(fileId);
+    let attempt = 0;
+
+    function tryNext() {
+      if (attempt >= candidates.length) {
+        imgEl.onerror = null;
+        imgEl.src = fallback;
+        return;
+      }
+      imgEl.src = candidates[attempt++];
+    }
+
+    imgEl.onerror = tryNext;
+    tryNext();
+  }
+
+  function parseGvizTable(json) {
+    const cols = json.table.cols || [];
+    const rows = json.table.rows || [];
+
+    const idx = {
+      name: findColumnIndex(cols, COLUMN_MATCHERS.name),
+      city: findColumnIndex(cols, COLUMN_MATCHERS.city),
+      role: findColumnIndex(cols, COLUMN_MATCHERS.role),
+      batting: findColumnIndex(cols, COLUMN_MATCHERS.batting),
+      bowling: findColumnIndex(cols, COLUMN_MATCHERS.bowling),
+      photo: findColumnIndex(cols, COLUMN_MATCHERS.photo),
+      mobile: findColumnIndex(cols, COLUMN_MATCHERS.mobile),
+      cricheroes: findColumnIndex(cols, COLUMN_MATCHERS.cricheroes)
+    };
+
+    return rows
+      .map(row => ({
+        name: cellText(row, idx.name),
+        city: cellText(row, idx.city),
+        role: cellText(row, idx.role),
+        batting: cellText(row, idx.batting),
+        bowling: cellText(row, idx.bowling),
+        photo: cellText(row, idx.photo),
+        mobile: cellText(row, idx.mobile),
+        cricheroes: cellText(row, idx.cricheroes)
+      }))
+      .filter(p => p.name.trim() !== "");
+  }
+
+  let jsonpCounter = 0;
+
+  // Loaded via a <script> tag (JSONP) instead of fetch(), because Google's
+  // gviz endpoint doesn't send CORS headers that allow cross-origin fetch()
+  // calls from a page opened outside Google's own domains.
+  function fetchSheetRows() {
+    return new Promise((resolve, reject) => {
+      const callbackName = `__gvizCallback_${Date.now()}_${jsonpCounter++}`;
+      const script = document.createElement("script");
+      let settled = false;
+
+      const cleanup = () => {
+        clearTimeout(timer);
+        delete window[callbackName];
+        script.remove();
+      };
+
+      const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        reject(new Error('Timed out waiting for the sheet. Make sure it is shared as "Anyone with the link – Viewer".'));
+      }, 10000);
+
+      window[callbackName] = (json) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        try {
+          resolve(parseGvizTable(json));
+        } catch (e) {
+          reject(new Error("Unexpected data format from the sheet."));
+        }
+      };
+
+      script.onerror = () => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        reject(new Error('Failed to load the sheet. Check the sheet/tab ID and that sharing is set to "Anyone with the link – Viewer".'));
+      };
+
+      script.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?gid=${GID}&tqx=out:json;responseHandler:${callbackName}&_=${Date.now()}`;
+      document.head.appendChild(script);
+    });
+  }
+
+  function buildCard(p, playerNo) {
+    const card = document.createElement("div");
+    card.className = "card";
+
+    const noBadge = document.createElement("div");
+    noBadge.className = "player-no";
+    noBadge.textContent = "#" + playerNo;
+    card.appendChild(noBadge);
+
+    const img = document.createElement("img");
+    img.className = "avatar";
+    img.alt = p.name;
+    setAvatarWithFallback(img, p.photo, p.name);
+    card.appendChild(img);
+
+    const h3 = document.createElement("h3");
+    h3.textContent = p.name;
+    card.appendChild(h3);
+
+    const badgeRow = document.createElement("div");
+    badgeRow.className = "badge-row";
+    [p.role, p.batting, p.bowling].filter(Boolean).forEach(text => {
+      const badge = document.createElement("span");
+      badge.className = "badge";
+      badge.textContent = text;
+      badgeRow.appendChild(badge);
+    });
+    if (badgeRow.children.length) card.appendChild(badgeRow);
+
+    if (p.city) {
+      const cityLine = document.createElement("div");
+      cityLine.className = "detail-line";
+      cityLine.textContent = p.city;
+      card.appendChild(cityLine);
+    }
+
+    const mobileDigits = p.mobile.replace(/[^\d+]/g, "");
+    if (mobileDigits) {
+      const mobileLine = document.createElement("a");
+      mobileLine.className = "detail-line mobile-line";
+      mobileLine.href = "tel:" + mobileDigits;
+      mobileLine.textContent = "\u{1F4DE} " + p.mobile.trim();
+      card.appendChild(mobileLine);
+    }
+
+    const isValidUrl = /^https?:\/\//i.test(p.cricheroes.trim());
+    const link = document.createElement(isValidUrl ? "a" : "span");
+    link.className = "cricheroes-link" + (isValidUrl ? "" : " disabled");
+    link.textContent = isValidUrl ? "View CricHeroes Profile →" : "No CricHeroes profile";
+    if (isValidUrl) {
+      link.href = p.cricheroes.trim();
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+    }
+    card.appendChild(link);
+
+    return card;
+  }
+
+  function renderCards(players) {
+    els.grid.innerHTML = "";
+    const frag = document.createDocumentFragment();
+    players.forEach((p, i) => frag.appendChild(buildCard(p, i + 1)));
+    els.grid.appendChild(frag);
+  }
+
+  function setStatus(message, isError) {
+    els.statusMsg.style.display = "block";
+    els.statusMsg.textContent = message;
+    els.statusMsg.className = "status-msg" + (isError ? " error" : "");
+    els.grid.style.display = "none";
+  }
+
+  function showGrid() {
+    els.statusMsg.style.display = "none";
+    els.grid.style.display = "grid";
+  }
+
+  async function loadData() {
+    els.updateBtn.disabled = true;
+    els.updateBtn.textContent = "Updating…";
+    setStatus("Loading player data…", false);
+
+    try {
+      const players = await fetchSheetRows();
+      renderCards(players);
+      showGrid();
+      els.subtitle.textContent = `${players.length} player${players.length === 1 ? "" : "s"} registered`;
+      els.lastUpdated.textContent = "Last updated: " + new Date().toLocaleTimeString();
+    } catch (err) {
+      console.error(err);
+      setStatus(
+        "Couldn't load the sheet. " + err.message +
+        " Make sure the sheet's sharing setting is set to \"Anyone with the link – Viewer\".",
+        true
+      );
+      els.subtitle.textContent = "";
+      els.lastUpdated.textContent = "";
+    } finally {
+      els.updateBtn.disabled = false;
+      els.updateBtn.textContent = "Update";
+    }
+  }
+
+  els.updateBtn.addEventListener("click", loadData);
+
+  loadData();
+})();
+</script>
+
+</body>
+</html>
